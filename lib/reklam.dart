@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -6,9 +8,15 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 /// Mağaza derlemesinde gerçek reklam için: --dart-define=REKLAM_CANLI=1
 class Reklam {
   static const _canli = bool.fromEnvironment('REKLAM_CANLI');
-  static const _gercekBanner = 'ca-app-pub-9728080042458042/8740301969';
-  static const _denemeBanner = 'ca-app-pub-3940256099942544/6300978111';
-  static String get bannerKimligi => _canli ? _gercekBanner : _denemeBanner;
+  static const _gercekBannerAndroid = 'ca-app-pub-9728080042458042/8740301969';
+  static const _gercekBannerIos = 'ca-app-pub-9728080042458042/7434194813';
+  static const _denemeBannerAndroid = 'ca-app-pub-3940256099942544/6300978111';
+  static const _denemeBannerIos = 'ca-app-pub-3940256099942544/2934735716';
+  static String get bannerKimligi {
+    final ios = Platform.isIOS;
+    if (_canli) return ios ? _gercekBannerIos : _gercekBannerAndroid;
+    return ios ? _denemeBannerIos : _denemeBannerAndroid;
+  }
 
   static Future<void> baslat() async {
     try {
