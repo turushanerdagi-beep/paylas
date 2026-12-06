@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'editor.dart';
+import 'imza.dart';
 import 'state.dart';
 import 'templates.dart';
 
@@ -476,6 +477,16 @@ class SettingsPage extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            ListTile(
+              leading: const Icon(Icons.draw_outlined),
+              title: const Text('İmzam'),
+              subtitle: Text(app.imzaVar
+                  ? app.imzaYazisi.replaceAll('\n', ' · ')
+                  : 'Ad soyad, unvan, Instagram (isteğe bağlı)'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ImzaPage())),
+            ),
             SwitchListTile(
               title: const Text('Koyu tema'),
               value: app.dark,

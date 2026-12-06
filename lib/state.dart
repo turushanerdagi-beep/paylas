@@ -21,20 +21,27 @@ class TextLayer {
   double size;
   Color color;
   int role; // 0 üst etiket, 1 başlık, 2 açıklama
+  bool imza = false; // kullanıcının imza satırı
 
   TextLayer(this.text, {this.size = 30, this.color = Colors.white, this.role = 2});
 
-  TextLayer copy() => TextLayer(text, size: size, color: color, role: role);
+  TextLayer copy() =>
+      TextLayer(text, size: size, color: color, role: role)..imza = imza;
 
-  Map<String, dynamic> toJson() =>
-      {'t': text, 's': size, 'c': color.toARGB32(), 'r': role};
+  Map<String, dynamic> toJson() => {
+        't': text,
+        's': size,
+        'c': color.toARGB32(),
+        'r': role,
+        if (imza) 'i': true,
+      };
 
   static TextLayer fromJson(Map<String, dynamic> j) => TextLayer(
         j['t'] as String,
         size: (j['s'] as num).toDouble(),
         color: Color(j['c'] as int),
         role: j['r'] as int,
-      );
+      )..imza = j['i'] as bool? ?? false;
 }
 
 /// Hazır görünüm: yazı tipleri, yerleşim, perde ve süsler tek dokunuşla değişir.
@@ -527,6 +534,25 @@ class AppState extends ChangeNotifier {
   int brand = 0;
   final List<Design> designs = [];
 
+  // İmza bilgileri (isteğe bağlı): paylaşıma tek dokunuşla eklenir.
+  String imzaAd = '';
+  String imzaUnvan = '';
+  String imzaInstagram = '';
+
+  bool get imzaVar =>
+      imzaAd.trim().isNotEmpty ||
+      imzaUnvan.trim().isNotEmpty ||
+      imzaInstagram.trim().isNotEmpty;
+
+  /// Paylaşıma eklenecek imza yazısı (boş satırlar atlanır).
+  String get imzaYazisi {
+    var ig = imzaInstagram.trim();
+    if (ig.isNotEmpty && !ig.startsWith('@')) ig = '@$ig';
+    return [imzaAd.trim(), imzaUnvan.trim(), ig]
+        .where((e) => e.isNotEmpty)
+        .join('\n');
+  }
+
   Future<File> _file() async {
     final dir = await getApplicationDocumentsDirectory();
     return File('${dir.path}/paylas_kayit.json');
@@ -540,6 +566,9 @@ class AppState extends ChangeNotifier {
       final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
       dark = j['dark'] as bool? ?? false;
       scale = (j['scale'] as num?)?.toDouble() ?? 1.0;
+      imzaAd = j['imzaAd'] as String? ?? '';
+      imzaUnvan = j['imzaUnvan'] as String? ?? '';
+      imzaInstagram = j['imzaInstagram'] as String? ?? '';
       designs
         ..clear()
         ..addAll((j['designs'] as List? ?? []).map(
@@ -555,6 +584,9 @@ class AppState extends ChangeNotifier {
       await f.writeAsString(jsonEncode({
         'dark': dark,
         'scale': scale,
+        'imzaAd': imzaAd,
+        'imzaUnvan': imzaUnvan,
+        'imzaInstagram': imzaInstagram,
         'designs': designs.map(designToJson).toList(),
       }));
     } catch (_) {}

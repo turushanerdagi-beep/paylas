@@ -12,6 +12,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'imza.dart';
 import 'state.dart';
 import 'view.dart';
 
@@ -98,6 +99,29 @@ class _EditorPageState extends State<EditorPage> {
       ),
     );
     if (r != null && r.trim().isNotEmpty) setState(() => l.text = r);
+  }
+
+  /// Kayıtlı imzayı (ad, unvan, Instagram) alt yazı olarak ekler.
+  Future<void> _imzaEkle() async {
+    if (!app.imzaVar) {
+      final ok = await Navigator.push<bool>(
+          context, MaterialPageRoute(builder: (_) => const ImzaPage()));
+      if (ok != true || !app.imzaVar || !mounted) return;
+    }
+    final yazi = app.imzaYazisi;
+    setState(() {
+      final eski = d.layers.indexWhere((l) => l.imza);
+      final renk = d.layers.isEmpty ? Colors.white : d.layers.first.color;
+      final katman = TextLayer(yazi, size: 13, color: renk)..imza = true;
+      if (eski >= 0) {
+        d.layers[eski] = katman;
+        sel = eski;
+      } else {
+        d.layers.add(katman);
+        sel = d.layers.length - 1;
+      }
+      tab = 4;
+    });
   }
 
   void _save() {
@@ -386,6 +410,11 @@ class _EditorPageState extends State<EditorPage> {
         if (l == null)
           _row([
             const Text('Değiştirmek için bir yazıya dokunun.'),
+            FilledButton.icon(
+              onPressed: _imzaEkle,
+              icon: const Icon(Icons.draw_outlined),
+              label: const Text('İmzamı ekle'),
+            ),
             FilledButton.tonalIcon(
               onPressed: () => setState(() {
                 d.layers.add(TextLayer('Yeni yazı',
@@ -474,6 +503,11 @@ class _EditorPageState extends State<EditorPage> {
         foregroundColor: Colors.white,
         title: Text(d.name),
         actions: [
+          IconButton(
+            tooltip: 'İmzamı ekle',
+            onPressed: _imzaEkle,
+            icon: const Icon(Icons.draw_outlined),
+          ),
           IconButton(
             tooltip: 'Kaydet',
             onPressed: _save,

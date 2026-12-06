@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'imza.dart';
 import 'manage.dart';
 import 'state.dart';
 import 'templates.dart';
@@ -69,6 +70,37 @@ class HomePage extends StatelessWidget {
                       ),
                       const Icon(Icons.chevron_right, color: Colors.white),
                     ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+            child: ListenableBuilder(
+              listenable: app,
+              builder: (context, _) => Material(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => _open(context, (_) => const ImzaPage()),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.draw_outlined, color: mor),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            app.imzaVar
+                                ? 'İmzam: ${app.imzaYazisi.replaceAll('\n', ' · ')}'
+                                : 'İmzanı ekle (isteğe bağlı)\nAd soyad, unvan, Instagram — paylaşımda tek dokunuşla gelsin.',
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right),
+                      ],
+                    ),
                   ),
                 ),
               ),
