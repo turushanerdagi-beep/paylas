@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'bayram_data.dart';
+
 const mor = Color(0xFF713DC7);
 const lacivert = Color(0xFF1E2A44);
 const lavanta = Color(0xFFF0E9FC);
@@ -124,7 +126,7 @@ const gradients = <List<Color>>[
 ];
 
 /// Hazır arka fon fotoğrafları (assets/arka/<dosya>.jpg).
-const backgrounds = <String, String>{
+const _temelFonlar = <String, String>{
   'Deniz gün doğumu': 'gundogumu_deniz',
   'Çay ve simit': 'cay_simit',
   'Zeytin ve deniz': 'zeytin_gundogumu',
@@ -218,6 +220,13 @@ const backgrounds = <String, String>{
   'Yeşil yaprak 2': 'gece_059',
   'Yıldızlı kamp': 'gece_062',
   'Kahvaltı sofrası': 'gece_066',
+};
+
+/// Tüm hazır fonlar: temel fonlar + bayram/kandil fonları.
+final backgrounds = <String, String>{
+  ..._temelFonlar,
+  for (final b in bayramlar)
+    for (var i = 0; i < b.fonlar.length; i++) '${b.ad} ${i + 1}': b.fonlar[i],
 };
 
 const formats = <String, double>{
@@ -392,7 +401,7 @@ Design _t(String name, String cat, String kicker, String title, String body,
   return d;
 }
 
-const templateCategories = <String>[
+const _temelKategoriler = <String>[
   'Günaydın',
   'Deniz ve tatil',
   'Özel günler',
@@ -403,7 +412,13 @@ const templateCategories = <String>[
   'Ticari',
 ];
 
-final List<Design> allTemplates = [
+final templateCategories = <String>[
+  ..._temelKategoriler,
+  for (final b in bayramlar)
+    if (b.gorsel > 0) b.ad,
+];
+
+final List<Design> _temelSablonlar = [
   _t('Günaydın', 'Günaydın', '', 'Günaydın', 'Yeni bir gün, yeni bir umut.', 6, 0, 'sunrise', asset: 'gundogumu_deniz'),
   _t('Hayırlı sabahlar', 'Günaydın', '', 'Hayırlı sabahlar', 'Gününüz bereketli olsun.', 1, 3, 'sunrise', asset: 'cay_simit', y: -0.5),
   _t('Kahve keyfi', 'Günaydın', 'Günaydın', 'Kahveler benden', 'Güzel bir gün olsun.', 6, 3, 'sunrise', asset: 'kahve', y: -0.55),
@@ -511,6 +526,22 @@ final List<Design> allTemplates = [
   _t('Yeşil yaprak 2', 'Günaydın', '', 'Yeşil bir gün', '', 6, 1, 'plain', asset: 'gece_059', y: 0.62),
   _t('Yıldızlı kamp', 'Günaydın', '', 'Yıldızlı bir gece', '', 6, 2, 'plain', asset: 'gece_062', y: 0.62),
   _t('Kahvaltı sofrası', 'Günaydın', '', 'Pazar kahvaltısı', '', 6, 3, 'plain', asset: 'gece_066', y: 0.62),
+];
+
+const _bayramGorunum = [2, 0, 3, 1, 5, 2, 0, 3, 1, 5];
+
+/// Bir bayram için hazır tasarımlar: her fon fotoğrafına bir mesaj.
+List<Design> bayramTasarimlari(Bayram b, {String? kicker}) => [
+      for (var i = 0; i < b.fonlar.length; i++)
+        _t('${b.ad} ${i + 1}', b.ad, kicker ?? b.kisa,
+            b.mesajlar[i % b.mesajlar.length], '', 6,
+            _bayramGorunum[i % _bayramGorunum.length], 'plain',
+            asset: b.fonlar[i], y: 0.62),
+    ];
+
+final List<Design> allTemplates = [
+  ..._temelSablonlar,
+  for (final b in bayramlar) ...bayramTasarimlari(b),
 ];
 
 class Brand {
@@ -638,6 +669,10 @@ List<SpecialDay> upcomingDays({int count = 4}) {
       if (!date.isBefore(today)) all.add(SpecialDay(date, d[2] as String));
     }
   }
+  for (final d in diniGunler) {
+    final date = DateTime(d[0] as int, d[1] as int, d[2] as int);
+    if (!date.isBefore(today)) all.add(SpecialDay(date, d[3] as String));
+  }
   all.sort((a, b) => a.date.compareTo(b.date));
   return all.take(count).toList();
 }
@@ -646,6 +681,10 @@ String dayLabel(DateTime d) => '${d.day} ${aylar[d.month - 1]}';
 
 /// Bir özel gün için hazır öneriler: önce o güne ait şablonlar, sonra uygun fon ve mesajlarla yeni tasarımlar.
 const _gunOnerileri = <String, List<List<String>>>{
+  'Ramazan başlangıcı': [
+    ['gece_031', 'gece_030', 'gece_034', 'cami'],
+    ['Hoş geldin on bir ayın sultanı', 'Ramazan-ı Şerifiniz mübarek olsun', 'Hayırlı Ramazanlar', 'Rahmet ve bereket ayı başladı'],
+  ],
   'Yılbaşı': [
     ['gece_036', 'gece_005', 'gece_043', 'havai_fisek'],
     ['Mutlu yıllar', 'Yeni yılınız kutlu olsun', 'Sağlık, huzur ve mutluluk dolu bir yıl', 'Yeni umutlara merhaba'],
@@ -702,6 +741,13 @@ List<Design> daySuggestions(SpecialDay day) {
   for (final t in allTemplates) {
     final text = t.layers.map((l) => l.text).join(' ').toLowerCase();
     if (t.name.toLowerCase() == key || text.contains(key)) out.add(t);
+  }
+  final b = bayramBul(gunBayram[day.name] ?? '');
+  if (b != null && b.gorsel > 0) {
+    // Aynı fotoğraflı hazır şablonları ikinci kez gösterme.
+    out.removeWhere((t) => t.category == b.ad);
+    out.addAll(bayramTasarimlari(b, kicker: dayLabel(day.date)));
+    return out;
   }
   final pair = _gunOnerileri[day.name] ??
       [
